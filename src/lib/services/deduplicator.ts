@@ -1,0 +1,65 @@
+import { db } from "@/lib/db";
+import stringSimilarity from "string-similarity";
+
+function normalize(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^\w\s]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export async function deduplicateStatement(statementId: number) {
+  const newTxns = await db.transaction.findMany({
+    where: { statementId },
+    include: { statement: { select: { sourceType: true } } },
+  });
+
+  const existingTxns = await db.transaction.findMany({
+    where: { statementId: { not: statementId }, isDuplicate: false },
+    include: { statement: { select: { sourceType: true } } },
+  });
+
+  let duplicatesFound = 0;
+
+  for (const newTxn of newTxns) {
+    const newDate = new Date(newTxn.date).getTime();
+    const newNorm = normalize(newTxn.description);
+
+    for (const existing of existingTxns) {
+      const existingDate = new Date(existing.date).getTime();
+      const dateDiffDays = Math.abs(newDate - existingDate) / (1000 * 60 * 60 * 24);
+
+      if (dateDiffDays > 2) continue;
+
+      const amountDiff = Math.abs(newTxn.amount - existing.amount);
+      const amountTolerance = Math.abs(existing.amount) * 0.01;
+      if (amountDiff > amountTolerance) continue;
+
+      const similarity = stringSimilarity.compareTwoStrings(newNorm, normalize(existing.description));
+      if (similarity < 0.75) continue;
+
+      // Decide which is canonical: credit_card wins over expense_app
+      const newIsCreditCard = newTxn.statement.sourceType === "credit_card";
+      const existingIsCreditCard = existing.statement.sourceType === "credit_card";
+
+      if (newIsCreditCard && !existingIsCreditCard) {
+        // new wins, mark existing as duplicate
+        await db.transaction.update({
+          where: { id: existing.id },
+          data: { isDuplicate: true, duplicateOfId: newTxn.id },
+        });
+      } else {
+        // existing wins (or both same type — existing wins by having lower id)
+        await db.transaction.update({
+          where: { id: newTxn.id },
+          data: { isDuplicate: true, duplicateOfId: existing.id },
+        });
+      }
+      duplicatesFound++;
+      break;
+    }
+  }
+
+  return duplicatesFound;
+}

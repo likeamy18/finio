@@ -1,0 +1,94 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Statement {
+  id           Int           @id @default(autoincrement())
+  sourceType   String        // 'credit_card' | 'expense_app'
+  sourceName   String        // 'CTBC', 'Cathay', 'CWMoney', etc.
+  filename     String
+  uploadedAt   DateTime      @default(now())
+  periodStart  DateTime?
+  periodEnd    DateTime?
+  parseStatus  String        @default("pending")
+  parseError   String?
+  rawText      String?
+  transactions Transaction[]
+}
+
+model Category {
+  id           Int               @id @default(autoincrement())
+  name         String            @unique
+  parentId     Int?
+  parent       Category?         @relation("SubCategories", fields: [parentId], references: [id])
+  children     Category[]        @relation("SubCategories")
+  color        String            @default("#6366f1")
+  icon         String            @default("📦")
+  sortOrder    Int               @default(0)
+  rules        CategoryRule[]
+  transactions Transaction[]
+  mappings     CategoryMapping[]
+}
+
+model CategoryRule {
+  id         Int      @id @default(autoincrement())
+  categoryId Int
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  keyword    String
+  matchType  String   @default("contains")
+  priority   Int      @default(0)
+  createdAt  DateTime @default(now())
+}
+
+model Transaction {
+  id             Int           @id @default(autoincrement())
+  statementId    Int
+  statement      Statement     @relation(fields: [statementId], references: [id], onDelete: Cascade)
+  date           DateTime
+  description    String
+  amount         Float
+  currency       String        @default("TWD")
+  categoryId     Int?
+  category       Category?     @relation(fields: [categoryId], references: [id])
+  categorySource String?
+  isDuplicate    Boolean       @default(false)
+  duplicateOfId  Int?
+  duplicateOf    Transaction?  @relation("DuplicateLink", fields: [duplicateOfId], references: [id])
+  duplicates     Transaction[] @relation("DuplicateLink")
+  tags           String        @default("[]")
+  notes          String?
+  extra          String        @default("{}")
+  createdAt      DateTime      @default(now())
+}
+
+model CategoryMapping {
+  id               Int       @id @default(autoincrement())
+  sourceName       String
+  externalCategory String
+  categoryId       Int?
+  category         Category? @relation(fields: [categoryId], references: [id])
+
+  @@unique([sourceName, externalCategory])
+}
+
+model AiLog {
+  id               Int      @id @default(autoincrement())
+  transactionId    Int?
+  promptTokens     Int
+  completionTokens Int
+  model            String   @default("claude-sonnet-4-6")
+  purpose          String
+  createdAt        DateTime @default(now())
+}
+
+model InsightsCache {
+  id        Int      @id @default(autoincrement())
+  key       String   @unique
+  content   String
+  createdAt DateTime @default(now())
+}
