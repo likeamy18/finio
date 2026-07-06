@@ -120,6 +120,10 @@ export async function POST(req: NextRequest) {
       data: { parseStatus: "error", parseError: String(err) },
     });
     console.error("Statement upload error:", err);
-    return NextResponse.json({ error: "Failed to parse file" }, { status: 500 });
+    const isPasswordError = /password|encrypt|decrypt|protected/i.test(String(err));
+    return NextResponse.json(
+      { error: isPasswordError ? "password" : "解析失敗" },
+      { status: 500 }
+    );
   }
 }

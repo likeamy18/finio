@@ -7,7 +7,7 @@ export async function getMonthlyReport(year: number) {
       amount: { gt: 0 },
       date: { gte: new Date(year, 0, 1), lt: new Date(year + 1, 0, 1) },
     },
-    include: { category: { select: { name: true, color: true, parentId: true } } },
+    select: { date: true, amount: true, category: { select: { name: true, color: true } } },
   });
 
   const monthMap = new Map<string, Map<string, { amount: number; color: string }>>();
@@ -34,13 +34,15 @@ export async function getMonthlyReport(year: number) {
 }
 
 export async function getCategoryReport(year: number, month?: number) {
-  const dateFilter = month
+  // Use != null so that month=0 (January via JS Date.getMonth()) still uses
+  // the per-month filter rather than falling through to the year-wide query.
+  const dateFilter = month != null
     ? { gte: new Date(year, month - 1, 1), lt: new Date(year, month, 1) }
     : { gte: new Date(year, 0, 1), lt: new Date(year + 1, 0, 1) };
 
   const transactions = await db.transaction.findMany({
     where: { isDuplicate: false, amount: { gt: 0 }, date: dateFilter },
-    include: { category: { select: { id: true, name: true, color: true, icon: true } } },
+    select: { amount: true, categoryId: true, category: { select: { name: true, color: true, icon: true } } },
   });
 
   const catMap = new Map<number | null, { id: number | null; name: string; color: string; icon: string; amount: number; count: number }>();

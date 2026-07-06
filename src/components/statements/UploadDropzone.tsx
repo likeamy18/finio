@@ -53,7 +53,7 @@ export function UploadDropzone() {
       const res = await fetch("/api/statements", { method: "POST", body: formData });
       const data = await res.json() as { transactionCount?: number; error?: string };
       if (!res.ok) {
-        if (res.status === 500 && !data.error?.includes("password")) {
+        if (data.error === "password") {
           throw new Error("解析失敗，請確認密碼是否正確");
         }
         throw new Error(data.error ?? "上傳失敗");
