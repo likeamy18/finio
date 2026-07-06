@@ -11,8 +11,8 @@
 ### 第二步：下載 Finio
 
 ```bash
-git clone <repo-url>
-cd finance_report
+git clone https://github.com/likeamy18/finio.git
+cd finio
 ```
 
 或直接下載 ZIP 並解壓縮。
@@ -28,10 +28,11 @@ cd finance_report
 **Windows：** 在 PowerShell 執行
 
 ```powershell
-node -e "require('child_process').execSync('npm install', {stdio:'inherit'})"
+./start.ps1
 ```
 
-然後照著畫面指示操作。
+> 若出現「無法執行指令碼」的權限錯誤，先執行一次：
+> `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`
 
 ---
 
@@ -42,7 +43,7 @@ node -e "require('child_process').execSync('npm install', {stdio:'inherit'})"
 3. 建立資料庫並匯入預設分類
 4. 啟動伺服器並開啟瀏覽器
 
-之後每次只要執行 `./start.sh` 即可直接開啟。
+之後每次只要執行 `./start.sh`（macOS / Linux）或 `./start.ps1`（Windows）即可直接開啟。
 
 ---
 
@@ -70,3 +71,7 @@ Finio 使用 Claude AI 進行智慧分類和消費分析。
 ## 資料安全
 
 所有資料儲存在本機 `dev.db`，不會上傳至任何伺服器。PDF 密碼僅用於當下解密，不會被記錄。
+
+## License
+
+MIT © likeamy18
