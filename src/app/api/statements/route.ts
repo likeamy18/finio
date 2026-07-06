@@ -99,9 +99,15 @@ export async function POST(req: NextRequest) {
         }),
       });
 
-      // Run categorization and deduplication
-      await categorizeTransactions(statement.id);
-      await deduplicateStatement(statement.id);
+      // Post-parse enrichment — run in a separate try-catch so a transient
+      // Claude / DB error here doesn't mark the statement as failed after
+      // transactions are already committed.
+      try {
+        await categorizeTransactions(statement.id);
+        await deduplicateStatement(statement.id);
+      } catch (enrichErr) {
+        console.error("Post-parse enrichment failed (transactions still saved):", enrichErr);
+      }
     }
 
     return NextResponse.json({

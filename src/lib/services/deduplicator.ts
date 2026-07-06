@@ -21,12 +21,19 @@ export async function deduplicateStatement(statementId: number) {
   });
 
   let duplicatesFound = 0;
+  // Track existings already claimed so a second newTxn can't overwrite the match.
+  const claimedExistingIds = new Set<number>();
 
   for (const newTxn of newTxns) {
     const newDate = new Date(newTxn.date).getTime();
     const newNorm = normalize(newTxn.description);
+    // Skip transactions whose descriptions reduce to nothing — compareTwoStrings("","") === 1.0
+    // which would produce false positives for any same-date / same-amount pair.
+    if (!newNorm) continue;
 
     for (const existing of existingTxns) {
+      if (claimedExistingIds.has(existing.id)) continue;
+
       const existingDate = new Date(existing.date).getTime();
       const dateDiffDays = Math.abs(newDate - existingDate) / (1000 * 60 * 60 * 24);
 
@@ -36,7 +43,10 @@ export async function deduplicateStatement(statementId: number) {
       const amountTolerance = Math.abs(existing.amount) * 0.01;
       if (amountDiff > amountTolerance) continue;
 
-      const similarity = stringSimilarity.compareTwoStrings(newNorm, normalize(existing.description));
+      const existingNorm = normalize(existing.description);
+      if (!existingNorm) continue;
+
+      const similarity = stringSimilarity.compareTwoStrings(newNorm, existingNorm);
       if (similarity < 0.75) continue;
 
       // Decide which is canonical: credit_card wins over expense_app
@@ -45,6 +55,7 @@ export async function deduplicateStatement(statementId: number) {
 
       if (newIsCreditCard && !existingIsCreditCard) {
         // new wins, mark existing as duplicate
+        claimedExistingIds.add(existing.id);
         await db.transaction.update({
           where: { id: existing.id },
           data: { isDuplicate: true, duplicateOfId: newTxn.id },

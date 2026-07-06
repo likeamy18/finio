@@ -58,7 +58,13 @@ export async function GET(req: NextRequest) {
       topMerchants,
     });
 
-    await db.insightsCache.create({ data: { key: cacheKey, content } });
+    // upsert instead of delete+create to handle concurrent requests hitting
+    // a stale cache at the same time (avoids unique-constraint collision).
+    await db.insightsCache.upsert({
+      where: { key: cacheKey },
+      create: { key: cacheKey, content },
+      update: { content, createdAt: new Date() },
+    });
     return NextResponse.json({ content, cached: false });
   } catch (err) {
     console.error("Insights generation failed:", err);

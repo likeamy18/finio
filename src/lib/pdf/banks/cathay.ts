@@ -18,9 +18,11 @@ export async function parseCathay(text: string): Promise<{
   // Cannot use the first /\d{3}年\d{1,2}月/ match — earlier text contains unrelated
   // dates like "116年5月31日前" (points expiry notice) that would give the wrong year.
   let year = new Date().getFullYear();
+  let stmtMonth = new Date().getMonth() + 1;
   const stmtHeader = text.match(/信用卡帳單\s*(\d{3})年\s*(\d{1,2})月/);
   if (stmtHeader) {
     year = parseInt(stmtHeader[1]) + 1911;
+    stmtMonth = parseInt(stmtHeader[2]);
   } else {
     // Fallback: derive from 帳單結帳日 in YYY/MM/DD format (e.g. 115/06/28)
     const rocDate = text.match(/(\d{3})\/(\d{2})\/(\d{2})/);
@@ -67,8 +69,12 @@ export async function parseCathay(text: string): Promise<{
       extra.foreignAmount = parseFloat(fxMatch[3]);
     }
 
+    // If the transaction month is later in the year than the statement month,
+    // the charge belongs to the previous calendar year (e.g. December charge
+    // appearing in a January billing statement).
+    const txYear = month > stmtMonth ? year - 1 : year;
     transactions.push({
-      date: new Date(year, month - 1, day),
+      date: new Date(txYear, month - 1, day),
       description,
       amount,
       currency: "TWD",

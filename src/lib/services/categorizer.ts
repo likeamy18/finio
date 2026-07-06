@@ -16,6 +16,9 @@ export async function categorizeTransactions(statementId?: number) {
   const uncategorized = await db.transaction.findMany({ where });
   const updated: number[] = [];
 
+  // Collect keyword matches grouped by categoryId, then batch with updateMany
+  // instead of one UPDATE per transaction (avoids N+1 round-trips).
+  const byCategoryId = new Map<number, number[]>();
   for (const txn of uncategorized) {
     for (const rule of rules) {
       // NFKC normalization converts full-width chars (ＵｂｅｒＥａｔ → UberEat, ｍｏｍｏ → momo)
@@ -40,14 +43,20 @@ export async function categorizeTransactions(statementId?: number) {
       }
 
       if (matched) {
-        await db.transaction.update({
-          where: { id: txn.id },
-          data: { categoryId: rule.categoryId, categorySource: "keyword" },
-        });
+        const ids = byCategoryId.get(rule.categoryId) ?? [];
+        ids.push(txn.id);
+        byCategoryId.set(rule.categoryId, ids);
         updated.push(txn.id);
         break;
       }
     }
+  }
+
+  for (const [categoryId, ids] of byCategoryId) {
+    await db.transaction.updateMany({
+      where: { id: { in: ids } },
+      data: { categoryId, categorySource: "keyword" },
+    });
   }
 
   // AI batch categorization for remaining
@@ -59,6 +68,8 @@ export async function categorizeTransactions(statementId?: number) {
     const categories = await db.category.findMany({ select: { id: true, name: true } });
     const categoryNames = categories.map((c) => c.name);
     const categoryMap = new Map(categories.map((c) => [c.name, c.id]));
+    // Preserve any tags already on each transaction before AI overwrites them.
+    const txnTagMap = new Map(stillUncategorized.map((t) => [t.id, t.tags]));
 
     const BATCH_SIZE = 50;
     for (let i = 0; i < stillUncategorized.length; i += BATCH_SIZE) {
@@ -70,13 +81,11 @@ export async function categorizeTransactions(statementId?: number) {
 
       try {
         const results = await categorizeBatch(batch, categoryNames);
-        for (const r of results) {
+        await Promise.all(results.map(async (r) => {
           const categoryId = categoryMap.get(r.category);
-          if (!categoryId) continue;
-
-          const tags = parseJsonSafe<string[]>("[]", []);
+          if (!categoryId) return;
+          const tags = parseJsonSafe<string[]>(txnTagMap.get(r.id) ?? "[]", []);
           if (r.confidence < 0.7) tags.push("low-confidence");
-
           await db.transaction.update({
             where: { id: r.id },
             data: {
@@ -86,7 +95,7 @@ export async function categorizeTransactions(statementId?: number) {
               extra: JSON.stringify({ ai_confidence: r.confidence }),
             },
           });
-        }
+        }));
       } catch (err) {
         console.error("AI categorization batch failed:", err);
       }
