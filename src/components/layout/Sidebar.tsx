@@ -17,7 +17,7 @@ const NAV_ITEMS = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/statements", label: "Statements", icon: FileText },
   { href: "/transactions", label: "Transactions", icon: Receipt },
-  { href: "/reports/monthly", label: "Reports", icon: BarChart3 },
+  { href: "/reports/monthly", label: "Reports", icon: BarChart3, activePrefix: "/reports" },
   { href: "/categories", label: "Categories", icon: Tag },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
@@ -32,9 +32,9 @@ export function Sidebar() {
         <span className="text-xl font-bold tracking-tight">Finio</span>
       </div>
       <nav className="flex-1 px-3 py-4 space-y-1">
-        {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+        {NAV_ITEMS.map(({ href, label, icon: Icon, activePrefix }) => {
           const active =
-            href === "/" ? pathname === "/" : pathname.startsWith(href);
+            href === "/" ? pathname === "/" : pathname.startsWith(activePrefix ?? href);
           return (
             <Link
               key={href}

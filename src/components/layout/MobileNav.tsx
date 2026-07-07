@@ -15,7 +15,7 @@ const NAV_ITEMS = [
   { href: "/", label: "Home", icon: LayoutDashboard },
   { href: "/statements", label: "Upload", icon: FileText },
   { href: "/transactions", label: "Txns", icon: Receipt },
-  { href: "/reports/monthly", label: "Reports", icon: BarChart3 },
+  { href: "/reports/monthly", label: "Reports", icon: BarChart3, activePrefix: "/reports" },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
@@ -25,9 +25,9 @@ export function MobileNav() {
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 md:hidden border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="flex items-center justify-around px-2 py-1 safe-area-bottom">
-        {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+        {NAV_ITEMS.map(({ href, label, icon: Icon, activePrefix }) => {
           const active =
-            href === "/" ? pathname === "/" : pathname.startsWith(href);
+            href === "/" ? pathname === "/" : pathname.startsWith(activePrefix ?? href);
           return (
             <Link
               key={href}
