@@ -3,6 +3,7 @@ const { PDFParse } = require("pdf-parse") as { PDFParse: new (opts: { data: Uint
 import type { ParsedTransaction } from "@/types";
 import { parseCTBC } from "./banks/ctbc";
 import { parseCathay } from "./banks/cathay";
+import { parseFubon } from "./banks/fubon";
 import { parseGeneric } from "./banks/generic";
 
 export interface ParseResult {
@@ -31,7 +32,7 @@ export async function parsePdf(buffer: Buffer, password?: string): Promise<Parse
   } else if (rawText.includes("台新") || rawText.includes("Taishin")) {
     result = { ...(await parseGeneric(rawText)), rawText, sourceName: "台新銀行 Taishin" };
   } else if (rawText.includes("富邦") || rawText.includes("Fubon")) {
-    result = { ...(await parseGeneric(rawText)), rawText, sourceName: "台北富邦 Fubon" };
+    result = { ...(await parseFubon(rawText)), rawText, sourceName: "台北富邦 Fubon" };
   } else {
     result = { ...(await parseGeneric(rawText)), rawText, sourceName: "Unknown Bank" };
   }
