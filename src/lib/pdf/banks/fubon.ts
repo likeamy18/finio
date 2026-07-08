@@ -17,6 +17,16 @@ const SKIP_KEYWORDS = [
   "消費日期",
 ];
 
+// Foreign transaction service fee — always appears as its own line directly
+// after the foreign purchase it applies to, e.g. "國外交易服務費（簽帳 15,134 )".
+// The number in parens is the parent transaction's TWD amount, which lets us
+// fold the fee into that transaction instead of listing it as a separate line.
+const FX_FEE_LINE = /^國外交易服務費（簽帳\s*([\d,]+)\s*\)/;
+
+// Foreign-currency line, e.g. "1140428/ KRW 30000.00/ KOR" — lets the
+// categorizer fall back to a sensible default for merchants no keyword rule covers.
+const FX_INFO = /\b([A-Z]{3})\s+([\d,.]+)\/\s*([A-Z]{2,3})\b/;
+
 function rocToDate(year: string, month: string, day: string): Date {
   return new Date(parseInt(year) + 1911, parseInt(month) - 1, parseInt(day));
 }
@@ -51,12 +61,33 @@ export async function parseFubon(text: string): Promise<{
     const amount = parseFloat(amountStr.replace(/,/g, ""));
     if (amount === 0) continue;
 
+    const feeMatch = description.match(FX_FEE_LINE);
+    if (feeMatch) {
+      const refAmount = parseFloat(feeMatch[1].replace(/,/g, ""));
+      const prev = transactions[transactions.length - 1];
+      if (prev && prev.amount === refAmount) {
+        prev.amount += amount;
+        prev.extra.fxFee = amount;
+        continue;
+      }
+      // No matching preceding transaction — keep the fee as its own line
+      // rather than silently dropping or misattributing it.
+    }
+
+    const extra: Record<string, unknown> = {};
+    const fxMatch = line.match(FX_INFO);
+    if (fxMatch) {
+      extra.foreignCurrency = fxMatch[1];
+      extra.foreignAmount = parseFloat(fxMatch[2].replace(/,/g, ""));
+      extra.foreignCountry = fxMatch[3];
+    }
+
     transactions.push({
       date: rocToDate(rocYear, month, day),
       description: description.replace(/\s+/g, " ").trim(),
       amount,
       currency: "TWD",
-      extra: {},
+      extra,
     });
   }
 

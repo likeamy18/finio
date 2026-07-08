@@ -241,6 +241,33 @@ const KEYWORD_RULES: {
   // Online Shopping — Shopline (Taiwan e-commerce platform, shows as "商線" on statements)
   { categoryName: "Online Shopping", keyword: "商線", matchType: "contains", priority: 10 },
   { categoryName: "Online Shopping", keyword: "SHOPLINE", matchType: "contains", priority: 10 },
+  // Fuel — generic gas station wording, safe to match broadly without AI
+  { categoryName: "Fuel", keyword: "加油站", matchType: "contains", priority: 10 },
+  { categoryName: "Fuel", keyword: "中油", matchType: "contains", priority: 10 },
+  { categoryName: "Fuel", keyword: "全國加油", matchType: "contains", priority: 10 },
+  { categoryName: "Fuel", keyword: "台亞", matchType: "contains", priority: 10 },
+  // Medical Services
+  { categoryName: "Medical Services", keyword: "醫院", matchType: "contains", priority: 10 },
+  { categoryName: "Medical Services", keyword: "診所", matchType: "contains", priority: 10 },
+  // Insurance — company names ending in 產物保險/人壽保險/保險股份有限公司
+  { categoryName: "Insurance", keyword: "保險", matchType: "contains", priority: 5 },
+  // Fitness
+  { categoryName: "Fitness", keyword: "健身", matchType: "contains", priority: 10 },
+  { categoryName: "Fitness", keyword: "GYM", matchType: "contains", priority: 10 },
+  { categoryName: "Fitness", keyword: "World Gym", matchType: "contains", priority: 10 },
+  // Water & Gas
+  { categoryName: "Water & Gas", keyword: "自來水", matchType: "contains", priority: 10 },
+  { categoryName: "Water & Gas", keyword: "天然氣", matchType: "contains", priority: 10 },
+  // Hotels — international booking platforms and generic "hotel" wording
+  { categoryName: "Hotels", keyword: "HOTEL", matchType: "contains", priority: 5 },
+  { categoryName: "Hotels", keyword: "BOOKING.COM", matchType: "contains", priority: 10 },
+  { categoryName: "Hotels", keyword: "AGODA", matchType: "contains", priority: 10 },
+  { categoryName: "Hotels", keyword: "AIRBNB", matchType: "contains", priority: 10 },
+  { categoryName: "Hotels", keyword: "TRIP.COM", matchType: "contains", priority: 10 },
+  // Flights
+  { categoryName: "Flights", keyword: "航空", matchType: "contains", priority: 10 },
+  { categoryName: "Flights", keyword: "AIRLINES", matchType: "contains", priority: 10 },
+  { categoryName: "Flights", keyword: "AIRWAYS", matchType: "contains", priority: 10 },
 ];
 
 async function main() {
