@@ -1,9 +1,10 @@
+import "dotenv/config";
 import { PrismaLibSql } from "@prisma/adapter-libsql";
 import { PrismaClient } from "../src/generated/prisma/client";
 import * as path from "path";
 
-const dbPath = path.resolve(__dirname, "../dev.db");
-const adapter = new PrismaLibSql({ url: `file:${dbPath}` });
+const url = process.env.DATABASE_URL ?? `file:${path.resolve(__dirname, "../dev.db")}`;
+const adapter = new PrismaLibSql({ url });
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = new PrismaClient({ adapter } as any);
 
