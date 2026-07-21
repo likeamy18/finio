@@ -4,6 +4,7 @@ import type { ParsedTransaction } from "@/types";
 import { parseCTBC } from "./banks/ctbc";
 import { parseCathay } from "./banks/cathay";
 import { parseFubon } from "./banks/fubon";
+import { parseSinopac } from "./banks/sinopac";
 import { parseGeneric } from "./banks/generic";
 
 export interface ParseResult {
@@ -33,6 +34,8 @@ export async function parsePdf(buffer: Buffer, password?: string): Promise<Parse
     result = { ...(await parseGeneric(rawText)), rawText, sourceName: "台新銀行 Taishin" };
   } else if (rawText.includes("富邦") || rawText.includes("Fubon")) {
     result = { ...(await parseFubon(rawText)), rawText, sourceName: "台北富邦 Fubon" };
+  } else if (rawText.includes("永豐") || rawText.includes("SinoPac")) {
+    result = { ...(await parseSinopac(rawText)), rawText, sourceName: "永豐銀行 SinoPac" };
   } else {
     result = { ...(await parseGeneric(rawText)), rawText, sourceName: "Unknown Bank" };
   }

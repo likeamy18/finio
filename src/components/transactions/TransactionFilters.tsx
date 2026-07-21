@@ -10,11 +10,13 @@ import { useCallback } from "react";
 
 interface Props {
   categories: Category[];
+  banks: string[];
   searchParams: {
     year?: string;
     month?: string;
     categoryId?: string;
     source?: string;
+    bank?: string;
     search?: string;
     showDuplicates?: string;
   };
@@ -23,7 +25,7 @@ interface Props {
 const YEARS = Array.from({ length: 5 }, (_, i) => String(new Date().getFullYear() - i));
 const MONTHS = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: `${i + 1}月` }));
 
-export function TransactionFilters({ categories, searchParams: sp }: Props) {
+export function TransactionFilters({ categories, banks, searchParams: sp }: Props) {
   const router = useRouter();
   const pathname = usePathname();
 
@@ -39,7 +41,7 @@ export function TransactionFilters({ categories, searchParams: sp }: Props) {
     [router, pathname, sp]
   );
 
-  const hasFilters = sp.year || sp.month || sp.categoryId || sp.source || sp.search;
+  const hasFilters = sp.year || sp.month || sp.categoryId || sp.source || sp.bank || sp.search;
 
   return (
     <div className="flex flex-wrap gap-2 items-center">
@@ -101,8 +103,23 @@ export function TransactionFilters({ categories, searchParams: sp }: Props) {
           <SelectItem value="all">All Sources</SelectItem>
           <SelectItem value="credit_card">💳 Credit Card</SelectItem>
           <SelectItem value="expense_app">📱 Expense App</SelectItem>
+          <SelectItem value="manual">✍️ Manual</SelectItem>
         </SelectContent>
       </Select>
+
+      {banks.length > 0 && (
+        <Select value={sp.bank ?? "all"} onValueChange={(v) => updateParams({ bank: v === "all" ? undefined : v })}>
+          <SelectTrigger className="h-9 w-40 text-sm">
+            <SelectValue placeholder="Bank" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Banks</SelectItem>
+            {banks.map((b) => (
+              <SelectItem key={b} value={b}>{b}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
 
       <label className="flex items-center gap-1.5 cursor-pointer">
         <input
