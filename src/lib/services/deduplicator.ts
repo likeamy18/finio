@@ -50,8 +50,8 @@ export async function deduplicateStatement(statementId: number) {
       if (similarity < 0.75) continue;
 
       // Decide which is canonical: credit_card wins over expense_app
-      const newIsCreditCard = newTxn.statement.sourceType === "credit_card";
-      const existingIsCreditCard = existing.statement.sourceType === "credit_card";
+      const newIsCreditCard = newTxn.statement?.sourceType === "credit_card";
+      const existingIsCreditCard = existing.statement?.sourceType === "credit_card";
 
       if (newIsCreditCard && !existingIsCreditCard) {
         // new wins, mark existing as duplicate

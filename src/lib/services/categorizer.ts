@@ -1,12 +1,14 @@
 import { db } from "@/lib/db";
 import { categorizeBatch } from "./claude";
 import { parseJsonSafe } from "@/lib/utils";
+import { getEssentialCategoryIds } from "./necessity";
 
 export async function categorizeTransactions(statementId?: number) {
   const rules = await db.categoryRule.findMany({
     orderBy: { priority: "desc" },
     include: { category: true },
   });
+  const essentialCategoryIds = await getEssentialCategoryIds();
 
   const where = {
     categoryId: null,
@@ -57,6 +59,15 @@ export async function categorizeTransactions(statementId?: number) {
       where: { id: { in: ids } },
       data: { categoryId, categorySource: "keyword" },
     });
+    // Fixed-bill categories (rent, utilities, insurance, ...) are essential by
+    // default; leave everything else for the user to tag themselves, and never
+    // clobber a necessity they've already set.
+    if (essentialCategoryIds.has(categoryId)) {
+      await db.transaction.updateMany({
+        where: { id: { in: ids }, necessity: null },
+        data: { necessity: "essential" },
+      });
+    }
   }
 
   // AI batch categorization for remaining
@@ -72,6 +83,7 @@ export async function categorizeTransactions(statementId?: number) {
     // transaction before AI writes its own fields.
     const txnTagMap = new Map(stillUncategorized.map((t) => [t.id, t.tags]));
     const txnExtraMap = new Map(stillUncategorized.map((t) => [t.id, t.extra]));
+    const txnNecessityMap = new Map(stillUncategorized.map((t) => [t.id, t.necessity]));
 
     const BATCH_SIZE = 50;
     for (let i = 0; i < stillUncategorized.length; i += BATCH_SIZE) {
@@ -89,6 +101,7 @@ export async function categorizeTransactions(statementId?: number) {
           const tags = parseJsonSafe<string[]>(txnTagMap.get(r.id) ?? "[]", []);
           if (r.confidence < 0.7) tags.push("low-confidence");
           const existingExtra = parseJsonSafe<Record<string, unknown>>(txnExtraMap.get(r.id) ?? "{}", {});
+          const currentNecessity = txnNecessityMap.get(r.id);
           await db.transaction.update({
             where: { id: r.id },
             data: {
@@ -96,6 +109,7 @@ export async function categorizeTransactions(statementId?: number) {
               categorySource: "ai",
               tags: JSON.stringify(tags),
               extra: JSON.stringify({ ...existingExtra, ai_confidence: r.confidence }),
+              ...(currentNecessity == null && essentialCategoryIds.has(categoryId) ? { necessity: "essential" } : {}),
             },
           });
         }));
