@@ -5,6 +5,7 @@ import { parseCTBC } from "./banks/ctbc";
 import { parseCathay } from "./banks/cathay";
 import { parseFubon } from "./banks/fubon";
 import { parseSinopac } from "./banks/sinopac";
+import { parseEsun } from "./banks/esun";
 import { parseGeneric } from "./banks/generic";
 
 export interface ParseResult {
@@ -26,8 +27,11 @@ export async function parsePdf(buffer: Buffer, password?: string): Promise<Parse
     result = { ...(await parseCTBC(rawText)), rawText, sourceName: "CTBC 中國信託" };
   } else if (rawText.includes("國泰世華") || rawText.includes("Cathay United")) {
     result = { ...(await parseCathay(rawText)), rawText, sourceName: "國泰世華 Cathay" };
-  } else if (rawText.includes("玉山銀行") || rawText.includes("E.SUN")) {
-    result = { ...(await parseGeneric(rawText)), rawText, sourceName: "玉山銀行 E.Sun" };
+  } else if (rawText.includes("玉山")) {
+    // Note: E.SUN's logo/header ("玉山銀行", "E.SUN") is rendered as an image in
+    // the PDF template, not extractable text — match on "玉山" from the body
+    // copy (e.g. "玉山信用卡", "玉山Wallet") instead.
+    result = { ...(await parseEsun(rawText)), rawText, sourceName: "玉山銀行 E.Sun" };
   } else if (rawText.includes("聯邦") || rawText.includes("UB CARD")) {
     result = { ...(await parseGeneric(rawText)), rawText, sourceName: "聯邦銀行" };
   } else if (rawText.includes("台新") || rawText.includes("Taishin")) {

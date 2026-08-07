@@ -9,7 +9,7 @@ datasource db {
 
 model Statement {
   id           Int           @id @default(autoincrement())
-  sourceType   String        // 'credit_card' | 'expense_app'
+  sourceType   String        // 'credit_card' | 'expense_app' | 'bank_statement'
   sourceName   String        // 'CTBC', 'Cathay', 'CWMoney', etc.
   filename     String
   uploadedAt   DateTime      @default(now())

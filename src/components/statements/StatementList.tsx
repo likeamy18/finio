@@ -90,7 +90,11 @@ export function StatementList({ statements }: { statements: StatementRow[] }) {
                     {s.parseStatus}
                   </Badge>
                   <Badge variant="outline" className="text-xs hidden sm:flex">
-                    {s.sourceType === "credit_card" ? "💳 信用卡" : "📱 記帳 App"}
+                    {s.sourceType === "credit_card"
+                      ? "💳 信用卡"
+                      : s.sourceType === "bank_statement"
+                      ? "🏦 綜合對帳單"
+                      : "📱 記帳 App"}
                   </Badge>
                   <Button
                     variant="ghost"
