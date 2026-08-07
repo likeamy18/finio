@@ -28,8 +28,7 @@ const CATEGORIES = [
     sortOrder: 2,
     children: [
       { name: "Mass Transit", color: "#60a5fa", icon: "🚇", sortOrder: 1 },
-      { name: "Taxi & Rideshare", color: "#93c5fd", icon: "🚕", sortOrder: 2 },
-      { name: "Fuel", color: "#2563eb", icon: "⛽", sortOrder: 3 },
+      { name: "Fuel", color: "#2563eb", icon: "⛽", sortOrder: 2 },
     ],
   },
   {
@@ -39,9 +38,8 @@ const CATEGORIES = [
     sortOrder: 3,
     children: [
       { name: "Clothing & Accessories", color: "#a78bfa", icon: "👕", sortOrder: 1 },
-      { name: "Electronics", color: "#7c3aed", icon: "💻", sortOrder: 2 },
-      { name: "Online Shopping", color: "#c4b5fd", icon: "📦", sortOrder: 3 },
-      { name: "Baby & Kids", color: "#f9a8d4", icon: "👶", sortOrder: 4 },
+      { name: "Online Shopping", color: "#c4b5fd", icon: "📦", sortOrder: 2 },
+      { name: "Baby & Kids", color: "#f9a8d4", icon: "👶", sortOrder: 3 },
     ],
   },
   {
@@ -52,7 +50,6 @@ const CATEGORIES = [
     children: [
       { name: "Streaming Services", color: "#f472b6", icon: "📺", sortOrder: 1 },
       { name: "Events & Movies", color: "#db2777", icon: "🎭", sortOrder: 2 },
-      { name: "Games", color: "#be185d", icon: "🎮", sortOrder: 3 },
     ],
   },
   {
@@ -86,7 +83,6 @@ const CATEGORIES = [
     children: [
       { name: "Flights", color: "#22d3ee", icon: "🛫", sortOrder: 1 },
       { name: "Hotels", color: "#0891b2", icon: "🏨", sortOrder: 2 },
-      { name: "Travel Activities", color: "#67e8f9", icon: "🗺️", sortOrder: 3 },
     ],
   },
   {
@@ -97,7 +93,6 @@ const CATEGORIES = [
     children: [
       { name: "Bank Fees", color: "#2dd4bf", icon: "🏦", sortOrder: 1 },
       { name: "Insurance", color: "#0d9488", icon: "🛡️", sortOrder: 2 },
-      { name: "Investments", color: "#5eead4", icon: "📈", sortOrder: 3 },
     ],
   },
   {
@@ -106,11 +101,21 @@ const CATEGORIES = [
     icon: "📚",
     sortOrder: 9,
     children: [
-      { name: "Online Courses", color: "#fde047", icon: "🎓", sortOrder: 1 },
-      { name: "Software & Subscriptions", color: "#a3e635", icon: "🖥️", sortOrder: 2 },
+      { name: "Software & Subscriptions", color: "#a3e635", icon: "🖥️", sortOrder: 1 },
     ],
   },
   { name: "Home", color: "#84cc16", icon: "🏡", sortOrder: 10, children: [] },
+  {
+    name: "Beauty & Personal Care",
+    color: "#d946ef",
+    icon: "💄",
+    sortOrder: 11,
+    children: [
+      { name: "Hair & Nails", color: "#e879f9", icon: "💇", sortOrder: 1 },
+      { name: "Skincare & Cosmetics", color: "#c026d3", icon: "🧴", sortOrder: 2 },
+      { name: "Personal Care Essentials", color: "#a21caf", icon: "🧻", sortOrder: 3 },
+    ],
+  },
   { name: "Uncategorized", color: "#9ca3af", icon: "❓", sortOrder: 99, children: [] },
 ];
 
@@ -157,10 +162,6 @@ const KEYWORD_RULES: {
   { categoryName: "Mass Transit", keyword: "台鐵", matchType: "contains", priority: 10 },
   { categoryName: "Mass Transit", keyword: "高鐵", matchType: "contains", priority: 10 },
   { categoryName: "Mass Transit", keyword: "HSR", matchType: "contains", priority: 10 },
-  // Taxi & Rideshare
-  { categoryName: "Taxi & Rideshare", keyword: "UBER", matchType: "startswith", priority: 5 },
-  { categoryName: "Taxi & Rideshare", keyword: "LINE計程", matchType: "contains", priority: 10 },
-  { categoryName: "Taxi & Rideshare", keyword: "TAXI", matchType: "contains", priority: 5 },
   // Streaming Services
   { categoryName: "Streaming Services", keyword: "NETFLIX", matchType: "contains", priority: 10 },
   { categoryName: "Streaming Services", keyword: "Spotify", matchType: "contains", priority: 10 },
@@ -269,6 +270,49 @@ const KEYWORD_RULES: {
   { categoryName: "Flights", keyword: "航空", matchType: "contains", priority: 10 },
   { categoryName: "Flights", keyword: "AIRLINES", matchType: "contains", priority: 10 },
   { categoryName: "Flights", keyword: "AIRWAYS", matchType: "contains", priority: 10 },
+  // Hair & Nails
+  { categoryName: "Hair & Nails", keyword: "除毛", matchType: "contains", priority: 10 },
+  { categoryName: "Hair & Nails", keyword: "剪髮", matchType: "contains", priority: 10 },
+  { categoryName: "Hair & Nails", keyword: "剪頭髮", matchType: "contains", priority: 10 },
+  { categoryName: "Hair & Nails", keyword: "洗剪燙", matchType: "contains", priority: 10 },
+  { categoryName: "Hair & Nails", keyword: "護髮", matchType: "contains", priority: 10 },
+  { categoryName: "Hair & Nails", keyword: "染髮", matchType: "contains", priority: 10 },
+  { categoryName: "Hair & Nails", keyword: "洗髮精", matchType: "contains", priority: 10 },
+  { categoryName: "Hair & Nails", keyword: "美甲", matchType: "contains", priority: 10 },
+  { categoryName: "Hair & Nails", keyword: "睫毛", matchType: "contains", priority: 10 },
+  // Skincare & Cosmetics
+  { categoryName: "Skincare & Cosmetics", keyword: "做臉", matchType: "contains", priority: 10 },
+  { categoryName: "Skincare & Cosmetics", keyword: "化妝水", matchType: "contains", priority: 10 },
+  { categoryName: "Skincare & Cosmetics", keyword: "乳液", matchType: "contains", priority: 10 },
+  { categoryName: "Skincare & Cosmetics", keyword: "按摩", matchType: "contains", priority: 5 },
+  { categoryName: "Skincare & Cosmetics", keyword: "SPA", matchType: "contains", priority: 5 },
+  // Personal Care Essentials
+  { categoryName: "Personal Care Essentials", keyword: "寶雅", matchType: "contains", priority: 10 },
+  { categoryName: "Personal Care Essentials", keyword: "內褲", matchType: "contains", priority: 10 },
+  { categoryName: "Personal Care Essentials", keyword: "內衣", matchType: "contains", priority: 10 },
+  { categoryName: "Personal Care Essentials", keyword: "衛生棉", matchType: "contains", priority: 10 },
+  { categoryName: "Personal Care Essentials", keyword: "衛生紙", matchType: "contains", priority: 5 },
+  { categoryName: "Personal Care Essentials", keyword: "晚安褲", matchType: "contains", priority: 10 },
+  { categoryName: "Personal Care Essentials", keyword: "隱眼", matchType: "contains", priority: 10 },
+  { categoryName: "Personal Care Essentials", keyword: "月亮碟片", matchType: "contains", priority: 10 },
+  // Medical Services — department-specific clinic wording without 診所/醫院 suffix
+  { categoryName: "Medical Services", keyword: "耳鼻喉", matchType: "contains", priority: 10 },
+  { categoryName: "Medical Services", keyword: "皮膚科", matchType: "contains", priority: 10 },
+  { categoryName: "Medical Services", keyword: "牙醫", matchType: "contains", priority: 10 },
+  { categoryName: "Medical Services", keyword: "口腔外科", matchType: "contains", priority: 10 },
+  // Pharmacy — OTC products bought without a clinic visit
+  { categoryName: "Pharmacy", keyword: "滴雞精", matchType: "contains", priority: 10 },
+  { categoryName: "Pharmacy", keyword: "口腔噴劑", matchType: "contains", priority: 10 },
+  // Fuel — bare "加油" (Monny-style logging, no station brand name)
+  { categoryName: "Fuel", keyword: "加油", matchType: "contains", priority: 5 },
+  // Mass Transit — transit card top-up
+  { categoryName: "Mass Transit", keyword: "加值", matchType: "contains", priority: 5 },
+  // Hotels — whole-house/villa rental booking
+  { categoryName: "Hotels", keyword: "包棟", matchType: "contains", priority: 10 },
+  // Events & Movies — English "Movie" wording
+  { categoryName: "Events & Movies", keyword: "Movie", matchType: "contains", priority: 10 },
+  // Clothing & Accessories
+  { categoryName: "Clothing & Accessories", keyword: "拖鞋", matchType: "contains", priority: 5 },
 ];
 
 async function main() {
