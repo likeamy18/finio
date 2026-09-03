@@ -42,8 +42,9 @@ next-env.d.ts
 
 /src/generated/prisma
 
-# Finio local data
-dev.db
-dev.db-shm
-dev.db-wal
+# Finio local data — wildcarded (not just dev.db) so any other locally-named
+# database file (e.g. a prod.db instance) can never be accidentally committed
+*.db
+*.db-shm
+*.db-wal
 src/app/uploads/
