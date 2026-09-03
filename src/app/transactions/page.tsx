@@ -60,7 +60,7 @@ export default async function TransactionsPage({
     db.transaction.count({ where }),
     db.category.findMany({ orderBy: [{ parentId: "asc" }, { sortOrder: "asc" }] }),
     db.statement.findMany({
-      where: { sourceType: "credit_card" },
+      where: { sourceType: { in: ["credit_card", "bank_statement"] } },
       select: { sourceName: true },
       distinct: ["sourceName"],
       orderBy: { sourceName: "asc" },

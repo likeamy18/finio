@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getInsights } from "@/lib/services/claude";
+import { getInsights as getInsightsGemini } from "@/lib/services/gemini";
 
 export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
@@ -50,24 +51,32 @@ export async function GET(req: NextRequest) {
     .slice(0, 5)
     .map(([description, total]) => ({ description, total: Math.round(total) }));
 
-  try {
-    const content = await getInsights({
-      month: `${year}年${month}月`,
-      totalAmount: Math.round(totalAmount),
-      categories,
-      topMerchants,
-    });
+  const summary = {
+    month: `${year}年${month}月`,
+    totalAmount: Math.round(totalAmount),
+    categories,
+    topMerchants,
+  };
 
-    // upsert instead of delete+create to handle concurrent requests hitting
-    // a stale cache at the same time (avoids unique-constraint collision).
-    await db.insightsCache.upsert({
-      where: { key: cacheKey },
-      create: { key: cacheKey, content },
-      update: { content, createdAt: new Date() },
-    });
-    return NextResponse.json({ content, cached: false });
-  } catch (err) {
-    console.error("Insights generation failed:", err);
-    return NextResponse.json({ error: "Failed to generate insights" }, { status: 500 });
+  let content: string;
+  try {
+    content = await getInsights(summary);
+  } catch (claudeErr) {
+    console.error("Claude insights failed, falling back to Gemini:", claudeErr);
+    try {
+      content = await getInsightsGemini(summary);
+    } catch (geminiErr) {
+      console.error("Gemini insights fallback also failed:", geminiErr);
+      return NextResponse.json({ error: "Failed to generate insights" }, { status: 500 });
+    }
   }
+
+  // upsert instead of delete+create to handle concurrent requests hitting
+  // a stale cache at the same time (avoids unique-constraint collision).
+  await db.insightsCache.upsert({
+    where: { key: cacheKey },
+    create: { key: cacheKey, content },
+    update: { content, createdAt: new Date() },
+  });
+  return NextResponse.json({ content, cached: false });
 }

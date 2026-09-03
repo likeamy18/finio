@@ -102,6 +102,7 @@ export function TransactionFilters({ categories, banks, searchParams: sp }: Prop
         <SelectContent>
           <SelectItem value="all">All Sources</SelectItem>
           <SelectItem value="credit_card">💳 Credit Card</SelectItem>
+          <SelectItem value="bank_statement">🏦 Bank Statement</SelectItem>
           <SelectItem value="expense_app">📱 Expense App</SelectItem>
           <SelectItem value="manual">✍️ Manual</SelectItem>
         </SelectContent>

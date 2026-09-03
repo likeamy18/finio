@@ -1,5 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { AICategorizationResult, ParsedTransaction } from "@/types";
+import { buildInsightsPrompt } from "./prompts";
+import { logAiUsage } from "./aiLog";
 
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 const MODEL = "claude-sonnet-4-6";
@@ -41,6 +43,13 @@ ${JSON.stringify(transactions)}`;
       messages: [{ role: "user", content: prompt }],
     });
 
+    await logAiUsage({
+      promptTokens: response.usage.input_tokens ?? 0,
+      completionTokens: response.usage.output_tokens,
+      model: MODEL,
+      purpose: "categorize",
+    });
+
     const text = response.content[0].type === "text" ? response.content[0].text : "";
     const jsonMatch = text.match(/\[[\s\S]*\]/);
     if (!jsonMatch) throw new Error("No JSON array in Claude response");
@@ -78,6 +87,13 @@ ${text.slice(0, 20000)}`;
       messages: [{ role: "user", content: prompt }],
     });
 
+    await logAiUsage({
+      promptTokens: response.usage.input_tokens ?? 0,
+      completionTokens: response.usage.output_tokens,
+      model: MODEL,
+      purpose: "parse_pdf",
+    });
+
     const responseText = response.content[0].type === "text" ? response.content[0].text : "";
     const jsonMatch = responseText.match(/\[[\s\S]*\]/);
     if (!jsonMatch) throw new Error("No JSON array in Claude response");
@@ -98,16 +114,7 @@ export async function getInsights(summary: {
   categories: { name: string; amount: number; percentage: number }[];
   topMerchants: { description: string; total: number }[];
 }): Promise<string> {
-  const prompt = `You are a friendly financial advisor analyzing monthly spending data for a user in Taiwan.
-
-Spending summary for ${summary.month}:
-- Total: NT$${summary.totalAmount.toLocaleString()}
-- By category: ${JSON.stringify(summary.categories)}
-- Top merchants: ${JSON.stringify(summary.topMerchants)}
-
-Provide exactly 3 specific, actionable bullet points in Traditional Chinese (繁體中文) about their spending.
-Be specific with numbers. Be encouraging but honest. Focus on patterns worth noting.
-Format: Start each bullet with "• "`;
+  const prompt = buildInsightsPrompt(summary);
 
   return withRetry(async () => {
     const response = await client.messages.create({
@@ -115,6 +122,14 @@ Format: Start each bullet with "• "`;
       max_tokens: 512,
       messages: [{ role: "user", content: prompt }],
     });
+
+    await logAiUsage({
+      promptTokens: response.usage.input_tokens ?? 0,
+      completionTokens: response.usage.output_tokens,
+      model: MODEL,
+      purpose: "insights",
+    });
+
     return response.content[0].type === "text" ? response.content[0].text : "";
   });
 }
