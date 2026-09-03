@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { parsePdf } from "@/lib/pdf/parser";
+import { parseBankStatement } from "@/lib/pdf/statementParser";
 import { parseCsv } from "@/lib/csv/parser";
 import { categorizeTransactions } from "@/lib/services/categorizer";
 import { deduplicateStatement } from "@/lib/services/deduplicator";
@@ -32,10 +33,16 @@ export async function POST(req: NextRequest) {
   const bytes = await file.arrayBuffer();
   const buffer = Buffer.from(bytes);
 
+  // For PDFs, the caller distinguishes a credit-card statement from a
+  // consolidated bank account statement (綜合對帳單) — both are .pdf, but need
+  // different parsers and inclusion rules, so it isn't detectable from the
+  // file alone the way bank identity is.
+  const pdfKind = (formData.get("pdfKind") as string | null) === "bank_statement" ? "bank_statement" : "credit_card";
+
   // Create statement record
   const statement = await db.statement.create({
     data: {
-      sourceType: isPdf ? "credit_card" : "expense_app",
+      sourceType: isPdf ? pdfKind : "expense_app",
       sourceName: "Unknown",
       filename,
       parseStatus: "pending",
@@ -52,7 +59,9 @@ export async function POST(req: NextRequest) {
     if (isPdf) {
       // Password only lives in memory during parsing and is never persisted
       const password = (formData.get("password") as string | null) || undefined;
-      const result = await parsePdf(buffer, password);
+      const result = pdfKind === "bank_statement"
+        ? await parseBankStatement(buffer, password)
+        : await parsePdf(buffer, password);
       transactions = result.transactions;
       sourceName = result.sourceName;
       rawText = result.rawText;
@@ -66,7 +75,7 @@ export async function POST(req: NextRequest) {
         ...t,
         extra: { ...t.extra },
       }));
-      sourceName = sourceNameFromForm;
+      sourceName = result.sourceName;
     }
 
     // Update statement
@@ -85,7 +94,7 @@ export async function POST(req: NextRequest) {
     if (transactions.length > 0) {
       await db.transaction.createMany({
         data: transactions.map((t) => {
-          const extra = t.extra as { mappedCategoryId?: number | null };
+          const extra = t.extra as { mappedCategoryId?: number | null; notes?: string };
           return {
             statementId: statement.id,
             date: t.date,
@@ -94,6 +103,7 @@ export async function POST(req: NextRequest) {
             currency: t.currency,
             categoryId: extra.mappedCategoryId ?? null,
             categorySource: extra.mappedCategoryId ? "csv_mapping" : null,
+            notes: extra.notes ?? null,
             extra: JSON.stringify(t.extra),
           };
         }),

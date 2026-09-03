@@ -15,8 +15,25 @@ export async function deduplicateStatement(statementId: number) {
     include: { statement: { select: { sourceType: true } } },
   });
 
+  if (newTxns.length === 0) return 0;
+
+  // A match is only ever considered within a 2-day window (see dateDiffDays
+  // below), so narrow the existing-transaction scan to that window instead of
+  // pulling every non-duplicate transaction ever recorded — without this, the
+  // query (and the O(n×m) similarity comparison below) scales with total
+  // transaction history on every single upload, not with the size of the
+  // statement actually being imported.
+  const newDates = newTxns.map((t) => new Date(t.date).getTime());
+  const windowMs = 2 * 24 * 60 * 60 * 1000;
+  const rangeStart = new Date(Math.min(...newDates) - windowMs);
+  const rangeEnd = new Date(Math.max(...newDates) + windowMs);
+
   const existingTxns = await db.transaction.findMany({
-    where: { statementId: { not: statementId }, isDuplicate: false },
+    where: {
+      statementId: { not: statementId },
+      isDuplicate: false,
+      date: { gte: rangeStart, lte: rangeEnd },
+    },
     include: { statement: { select: { sourceType: true } } },
   });
 
@@ -50,8 +67,8 @@ export async function deduplicateStatement(statementId: number) {
       if (similarity < 0.75) continue;
 
       // Decide which is canonical: credit_card wins over expense_app
-      const newIsCreditCard = newTxn.statement.sourceType === "credit_card";
-      const existingIsCreditCard = existing.statement.sourceType === "credit_card";
+      const newIsCreditCard = newTxn.statement?.sourceType === "credit_card";
+      const existingIsCreditCard = existing.statement?.sourceType === "credit_card";
 
       if (newIsCreditCard && !existingIsCreditCard) {
         // new wins, mark existing as duplicate

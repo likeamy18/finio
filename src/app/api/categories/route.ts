@@ -11,13 +11,20 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   const body = await req.json() as { name: string; parentId?: number; color?: string; icon?: string };
-  const category = await db.category.create({
-    data: {
-      name: body.name,
-      parentId: body.parentId ?? null,
-      color: body.color ?? "#6366f1",
-      icon: body.icon ?? "📦",
-    },
-  });
-  return NextResponse.json(category);
+  if (!body.name?.trim()) {
+    return NextResponse.json({ error: "Name is required" }, { status: 400 });
+  }
+  try {
+    const category = await db.category.create({
+      data: {
+        name: body.name.trim(),
+        parentId: body.parentId ?? null,
+        color: body.color ?? "#6366f1",
+        icon: body.icon ?? "📦",
+      },
+    });
+    return NextResponse.json(category);
+  } catch {
+    return NextResponse.json({ error: "A category with that name already exists" }, { status: 400 });
+  }
 }

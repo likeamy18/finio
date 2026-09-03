@@ -7,7 +7,7 @@ import { formatCurrency } from "@/lib/utils";
 interface MonthData {
   month: string;
   total: number;
-  categories: { name: string; color: string; amount: number }[];
+  sources: { name: string; color: string; amount: number }[];
 }
 
 interface Props {
@@ -18,15 +18,15 @@ interface Props {
 const MONTH_LABELS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
 export function MonthlyBarChart({ data, year }: Props) {
-  // Collect all category names that appear in any month
-  const catSet = new Map<string, string>();
+  // Collect all payment sources (cash, or credit card by bank) that appear in any month
+  const sourceSet = new Map<string, string>();
   for (const m of data) {
-    for (const c of m.categories) catSet.set(c.name, c.color);
+    for (const s of m.sources) sourceSet.set(s.name, s.color);
   }
 
   const chartData = data.map((m, i) => {
     const row: Record<string, string | number> = { month: MONTH_LABELS[i] ?? m.month };
-    for (const c of m.categories) row[c.name] = Math.round(c.amount);
+    for (const s of m.sources) row[s.name] = Math.round(s.amount);
     return row;
   });
 
@@ -36,7 +36,7 @@ export function MonthlyBarChart({ data, year }: Props) {
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-base">{year} Monthly Spending</CardTitle>
+        <CardTitle className="text-base">{year} Monthly Spending by Source</CardTitle>
         <div className="flex gap-4 text-sm text-muted-foreground">
           <span>Total: <strong className="text-foreground">{formatCurrency(totalSpend)}</strong></span>
           {peakMonth && <span>Peak: <strong className="text-foreground">{MONTH_LABELS[data.indexOf(peakMonth)]} ({formatCurrency(peakMonth.total)})</strong></span>}
@@ -54,7 +54,7 @@ export function MonthlyBarChart({ data, year }: Props) {
                 contentStyle={{ fontSize: 12 }}
               />
               <Legend wrapperStyle={{ fontSize: 11 }} />
-              {[...catSet.entries()].map(([name, color]) => (
+              {[...sourceSet.entries()].map(([name, color]) => (
                 <Bar key={name} dataKey={name} stackId="stack" fill={color} />
               ))}
             </BarChart>

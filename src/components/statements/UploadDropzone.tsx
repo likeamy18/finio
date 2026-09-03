@@ -13,6 +13,7 @@ export function UploadDropzone() {
   const [uploading, setUploading] = useState(false);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [password, setPassword] = useState("");
+  const [pdfKind, setPdfKind] = useState<"credit_card" | "bank_statement">("credit_card");
   const inputRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
@@ -25,6 +26,7 @@ export function UploadDropzone() {
     }
     setPendingFile(file);
     setPassword("");
+    setPdfKind("credit_card");
     // Auto-focus password field if PDF
     if (file.name.endsWith(".pdf")) {
       setTimeout(() => passwordRef.current?.focus(), 50);
@@ -45,8 +47,9 @@ export function UploadDropzone() {
     if (pendingFile.name.endsWith(".csv")) {
       formData.append("sourceName", "CWMoney");
     }
-    if (pendingFile.name.endsWith(".pdf") && password) {
-      formData.append("password", password);
+    if (pendingFile.name.endsWith(".pdf")) {
+      formData.append("pdfKind", pdfKind);
+      if (password) formData.append("password", password);
     }
 
     try {
@@ -82,7 +85,8 @@ export function UploadDropzone() {
               <div>
                 <p className="text-sm font-medium">{pendingFile.name}</p>
                 <p className="text-xs text-muted-foreground">
-                  {(pendingFile.size / 1024).toFixed(0)} KB · {isPdf ? "信用卡帳單" : "記帳 App CSV"}
+                  {(pendingFile.size / 1024).toFixed(0)} KB ·{" "}
+                  {isPdf ? (pdfKind === "bank_statement" ? "綜合對帳單" : "信用卡帳單") : "記帳 App CSV"}
                 </p>
               </div>
             </div>
@@ -90,6 +94,31 @@ export function UploadDropzone() {
               <X className="h-4 w-4" />
             </button>
           </div>
+
+          {isPdf && (
+            <div className="flex gap-1.5 p-0.5 rounded-lg bg-muted text-xs">
+              <button
+                type="button"
+                onClick={() => setPdfKind("credit_card")}
+                className={cn(
+                  "flex-1 h-8 rounded-md font-medium transition-colors",
+                  pdfKind === "credit_card" ? "bg-background shadow-sm" : "text-muted-foreground"
+                )}
+              >
+                💳 信用卡帳單
+              </button>
+              <button
+                type="button"
+                onClick={() => setPdfKind("bank_statement")}
+                className={cn(
+                  "flex-1 h-8 rounded-md font-medium transition-colors",
+                  pdfKind === "bank_statement" ? "bg-background shadow-sm" : "text-muted-foreground"
+                )}
+              >
+                🏦 綜合對帳單
+              </button>
+            </div>
+          )}
 
           {isPdf && (
             <div className="space-y-1.5">

@@ -1,12 +1,14 @@
 import { db } from "@/lib/db";
 import { categorizeBatch } from "./claude";
 import { parseJsonSafe } from "@/lib/utils";
+import { getEssentialCategoryIds } from "./necessity";
 
 export async function categorizeTransactions(statementId?: number) {
   const rules = await db.categoryRule.findMany({
     orderBy: { priority: "desc" },
     include: { category: true },
   });
+  const essentialCategoryIds = await getEssentialCategoryIds();
 
   const where = {
     categoryId: null,
@@ -57,6 +59,15 @@ export async function categorizeTransactions(statementId?: number) {
       where: { id: { in: ids } },
       data: { categoryId, categorySource: "keyword" },
     });
+    // Fixed-bill categories (rent, utilities, insurance, ...) are essential by
+    // default; leave everything else for the user to tag themselves, and never
+    // clobber a necessity they've already set.
+    if (essentialCategoryIds.has(categoryId)) {
+      await db.transaction.updateMany({
+        where: { id: { in: ids }, necessity: null },
+        data: { necessity: "essential" },
+      });
+    }
   }
 
   // AI batch categorization for remaining
@@ -68,8 +79,11 @@ export async function categorizeTransactions(statementId?: number) {
     const categories = await db.category.findMany({ select: { id: true, name: true } });
     const categoryNames = categories.map((c) => c.name);
     const categoryMap = new Map(categories.map((c) => [c.name, c.id]));
-    // Preserve any tags already on each transaction before AI overwrites them.
+    // Preserve any tags/extra (e.g. parser-set foreignCurrency) already on each
+    // transaction before AI writes its own fields.
     const txnTagMap = new Map(stillUncategorized.map((t) => [t.id, t.tags]));
+    const txnExtraMap = new Map(stillUncategorized.map((t) => [t.id, t.extra]));
+    const txnNecessityMap = new Map(stillUncategorized.map((t) => [t.id, t.necessity]));
 
     const BATCH_SIZE = 50;
     for (let i = 0; i < stillUncategorized.length; i += BATCH_SIZE) {
@@ -86,13 +100,16 @@ export async function categorizeTransactions(statementId?: number) {
           if (!categoryId) return;
           const tags = parseJsonSafe<string[]>(txnTagMap.get(r.id) ?? "[]", []);
           if (r.confidence < 0.7) tags.push("low-confidence");
+          const existingExtra = parseJsonSafe<Record<string, unknown>>(txnExtraMap.get(r.id) ?? "{}", {});
+          const currentNecessity = txnNecessityMap.get(r.id);
           await db.transaction.update({
             where: { id: r.id },
             data: {
               categoryId,
               categorySource: "ai",
               tags: JSON.stringify(tags),
-              extra: JSON.stringify({ ai_confidence: r.confidence }),
+              extra: JSON.stringify({ ...existingExtra, ai_confidence: r.confidence }),
+              ...(currentNecessity == null && essentialCategoryIds.has(categoryId) ? { necessity: "essential" } : {}),
             },
           });
         }));
@@ -102,5 +119,26 @@ export async function categorizeTransactions(statementId?: number) {
     }
   }
 
-  return { keywordMatched: updated.length, aiProcessed: stillUncategorized.length };
+  // Fallback for whatever the AI step didn't reach (no API key, no credit,
+  // request failure): a foreign-currency purchase — tagged by the PDF parser
+  // via extra.foreignCurrency — almost always belongs under Travel even when
+  // no keyword matches the (often transliterated) merchant name. A specific
+  // wrong guess the user can correct beats sitting in Uncategorized forever,
+  // and correcting it teaches an exact-match rule for next time.
+  const stillUncategorizedAfterAi = await db.transaction.findMany({ where });
+  const fxFallbackIds = stillUncategorizedAfterAi
+    .filter((t) => !!parseJsonSafe<Record<string, unknown>>(t.extra ?? "{}", {}).foreignCurrency)
+    .map((t) => t.id);
+
+  if (fxFallbackIds.length > 0) {
+    const travelCategory = await db.category.findFirst({ where: { name: "Travel" } });
+    if (travelCategory) {
+      await db.transaction.updateMany({
+        where: { id: { in: fxFallbackIds } },
+        data: { categoryId: travelCategory.id, categorySource: "fx-fallback" },
+      });
+    }
+  }
+
+  return { keywordMatched: updated.length, aiProcessed: stillUncategorized.length, fxFallback: fxFallbackIds.length };
 }

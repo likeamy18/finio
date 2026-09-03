@@ -9,7 +9,7 @@ datasource db {
 
 model Statement {
   id           Int           @id @default(autoincrement())
-  sourceType   String        // 'credit_card' | 'expense_app'
+  sourceType   String        // 'credit_card' | 'expense_app' | 'bank_statement'
   sourceName   String        // 'CTBC', 'Cathay', 'CWMoney', etc.
   filename     String
   uploadedAt   DateTime      @default(now())
@@ -47,8 +47,8 @@ model CategoryRule {
 
 model Transaction {
   id             Int           @id @default(autoincrement())
-  statementId    Int
-  statement      Statement     @relation(fields: [statementId], references: [id], onDelete: Cascade)
+  statementId    Int?
+  statement      Statement?    @relation(fields: [statementId], references: [id], onDelete: Cascade)
   date           DateTime
   description    String
   amount         Float
@@ -56,6 +56,16 @@ model Transaction {
   categoryId     Int?
   category       Category?     @relation(fields: [categoryId], references: [id])
   categorySource String?
+  // Only set for manually-entered transactions ('credit_card' | 'cash' | 'bank_transfer' | 'other');
+  // imported transactions derive their source from statement.sourceType/sourceName instead.
+  paymentMethod  String?
+  // User-assigned spending necessity ('essential' | 'discretionary'); null = unclassified.
+  necessity      String?
+  // True when this transaction was paid on someone else's behalf (to be reimbursed).
+  isAdvance      Boolean       @default(false)
+  // The portion of `amount` that is actually the user's own expense once reimbursed;
+  // only meaningful when isAdvance is true. (amount - selfAmount) is the advanced-for-others portion.
+  selfAmount     Float?
   isDuplicate    Boolean       @default(false)
   duplicateOfId  Int?
   duplicateOf    Transaction?  @relation("DuplicateLink", fields: [duplicateOfId], references: [id])
